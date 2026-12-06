@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoCampus 2026 - E-Waste Awareness & Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        eco: {
+                            50: '#f0fdf4', 100: '#dcfce7', 500: '#22c55e',
+                            600: '#16a34a', 700: '#15803d', 800: '#166534', 900: '#14532d', 950: '#052e16'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col selection:bg-eco-500 selection:text-white">
+
+    <!-- Announcement bar -->
+    <div class="bg-eco-800 text-eco-50 text-sm text-center py-2 px-4">
+        EcoCampus 2026 · Learn about e-waste, take the quiz and receive your participation certificate.
+    </div>
+
+    <!-- Header -->
+    <header class="border-b border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <i data-lucide="recycle" class="w-7 h-7 text-eco-500"></i>
+                <div>
+                    <h1 class="font-extrabold text-lg leading-tight">EcoCampus 2026</h1>
+                    <p class="text-xs text-slate-400">E-Waste Awareness &amp; Challenge</p>
+                </div>
+            </div>
+            <button id="openOrganizer" class="text-sm text-slate-300 border border-slate-700 rounded-lg px-3 py-2 hover:border-eco-500 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4"></i> Organizer
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-8">
+        <nav id="stepper" class="flex flex-wrap gap-x-6 gap-y-3 mb-8" aria-label="Progress"></nav>
+
+        <!-- Step 1: Register -->
+        <section id="step-1" class="step max-w-xl">
+            <h2 class="text-3xl font-extrabold mb-2">Register to take part</h2>
+            <p class="text-slate-400 mb-6">These details will appear on your certificate, so please check the spelling.</p>
+            <form id="registerForm" class="space-y-4" novalidate>
+                <div>
+                    <label for="fName" class="block text-sm font-medium mb-1">Full name</label>
+                    <input id="fName" required maxlength="60" autocomplete="name" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2.5 focus:border-eco-500 outline-none">
+                </div>
+                <div>
+                    <label for="fInstitution" class="block text-sm font-medium mb-1">School / college</label>
+                    <input id="fInstitution" required maxlength="80" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2.5 focus:border-eco-500 outline-none">
+                </div>
+                <div>
+                    <label for="fClass" class="block text-sm font-medium mb-1">Class</label>
+                    <input id="fClass" required maxlength="30" placeholder="e.g. TE IT, 9th, FYJC" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2.5 focus:border-eco-500 outline-none">
+                </div>
+                <p id="formError" class="text-sm text-red-400 hidden">Fill in all three fields to continue.</p>
+                <button class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600">Start learning</button>
+            </form>
+        </section>
+
+        <!-- Step 2: Learn -->
+        <section id="step-2" class="step hidden">
+            <h2 class="text-3xl font-extrabold mb-2">Know your e-waste</h2>
+            <p class="text-slate-400 mb-6">Read these six points. The quiz that follows is based on them.</p>
+            <div id="factsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"></div>
+            <button id="startQuiz" class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600">Start the quiz</button>
+        </section>
+
+        <!-- Step 3: Quiz -->
+        <section id="step-3" class="step hidden max-w-2xl">
+            <div class="flex justify-between text-sm text-slate-400 mb-2">
+                <span id="quizCount"></span>
+                <span id="quizScore"></span>
+            </div>
+            <div class="h-1.5 bg-slate-800 rounded-full mb-6"><div id="quizBar" class="h-1.5 bg-eco-500 rounded-full transition-all" style="width:0"></div></div>
+            <h2 id="quizQuestion" class="text-2xl font-bold mb-5"></h2>
+            <div id="quizOptions" class="space-y-3 mb-6"></div>
+            <button id="quizNext" class="hidden bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600">Next question</button>
+        </section>
+
+        <!-- Step 4: Result -->
+        <section id="step-4" class="step hidden max-w-xl">
+            <h2 class="text-3xl font-extrabold mb-2">Quiz complete</h2>
+            <p class="text-5xl font-extrabold text-eco-500 my-4"><span id="resScore"></span></p>
+            <p id="resMessage" class="text-slate-300 mb-6"></p>
+            <p id="resCert" class="text-sm text-slate-400 mb-6">Preparing your certificate…</p>
+            <button id="viewCert" disabled class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600 disabled:opacity-50">View my certificate</button>
+        </section>
+
+        <!-- Step 5: Certificate -->
+        <section id="step-5" class="step hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-3xl font-extrabold">Your certificate</h2>
+                <div class="flex gap-3">
+                    <button id="printCert" class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-4 py-2 hover:bg-eco-600">Print / Save as PDF</button>
+                    <button id="toPledge" class="border border-slate-700 rounded-lg px-4 py-2 hover:border-eco-500">Continue</button>
+                </div>
+            </div>
+            <div id="certMount"></div>
+        </section>
+
+        <!-- Step 6: Pledge -->
+        <section id="step-6" class="step hidden max-w-xl">
+            <h2 class="text-3xl font-extrabold mb-2">Make your pledge</h2>
+            <p class="text-slate-400 mb-6">Tick the actions you will take.</p>
+            <div class="space-y-3 mb-6">
+                <label class="flex gap-3 items-start"><input type="checkbox" class="pledge mt-1 accent-green-500"> I will give old devices to authorised e-waste collectors.</label>
+                <label class="flex gap-3 items-start"><input type="checkbox" class="pledge mt-1 accent-green-500"> I will repair or reuse before I replace.</label>
+                <label class="flex gap-3 items-start"><input type="checkbox" class="pledge mt-1 accent-green-500"> I will never burn or break open electronics or batteries.</label>
+                <label class="flex gap-3 items-start"><input type="checkbox" class="pledge mt-1 accent-green-500"> I will tell my family and friends what I learned.</label>
+            </div>
+            <p id="pledgeMsg" class="text-eco-500 font-semibold mb-6 hidden"></p>
+            <div class="flex gap-3">
+                <button id="pledgeBtn" class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600">Make my pledge</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Organizer modal -->
+    <div id="organizerModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="orgTitle">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="orgTitle" class="text-xl font-bold">Organizer: certificates issued</h2>
+                <button id="closeOrganizer" class="text-slate-400 hover:text-white" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="pinForm" class="flex gap-2 mb-4">
+                <input id="pinInput" type="password" placeholder="Organizer PIN" class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                <button class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-4 py-2 hover:bg-eco-600">Show list</button>
+            </form>
+            <p id="orgError" class="text-sm text-red-400 mb-3 hidden"></p>
+            <div id="orgResult" class="hidden">
+                <div class="flex justify-between items-center mb-2">
+                    <p id="orgCount" class="text-sm text-slate-400"></p>
+                    <button id="orgCsv" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Download CSV</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-slate-400"><tr><th class="py-2 pr-3">Number</th><th class="pr-3">Name</th><th class="pr-3">Institution</th><th class="pr-3">Class</th><th class="pr-3">Score</th><th>Issued</th></tr></thead>
+                        <tbody id="orgRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main script entry point -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+
+.step-dot { display:flex; align-items:center; gap:.5rem; font-size:.8rem; color:#64748b; }
+.step-dot .dot { width:1.75rem; height:1.75rem; border-radius:9999px; border:1px solid #334155; display:grid; place-items:center; font-weight:600; background:#0f172a; }
+.step-dot.active { color:#f1f5f9; }
+.step-dot.active .dot { background:#22c55e; border-color:#22c55e; color:#052e16; }
+.step-dot.done .dot { background:#14532d; border-color:#15803d; color:#bbf7d0; }
+
+.opt { width:100%; text-align:left; padding:.9rem 1rem; border-radius:.75rem; border:1px solid #334155; background:#0f172a; transition:border-color .15s, background .15s; }
+.opt:hover:not(:disabled) { border-color:#22c55e; background:#052e16; }
+.opt.correct { border-color:#22c55e; background:#14532d; }
+.opt.wrong { border-color:#ef4444; background:#450a0a; }
+
+/* ---------- Certificate (template image + overlay fields) ---------- */
+/* Every position below is a % of the 1536 x 1024 template, so it scales exactly with the image. */
+.cert-wrap { width:min(100%,1000px); margin:0 auto; container-type:inline-size; }
+.cert { position:relative; aspect-ratio:3/2; line-height:1; color:#14301c;
+  font-family:'Lora', Georgia, 'Times New Roman', serif;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; user-select:none; }
+.cert-bg { display:block; width:100%; height:100%; }
+.cert .f { position:absolute; display:flex; align-items:flex-end; justify-content:center; text-align:center; }
+.cert .f > span { white-space:nowrap; max-width:100%; overflow:hidden; }
+
+.cert .f-name  { left:17.9%; width:64.1%; top:37.1%; height:7.6%; }          /* sits on the line at y=461 */
+.cert .f-name > span { font-size:4.4cqw; font-weight:700; font-style:italic; padding:0 .6cqw .35cqw;
+  background:linear-gradient(180deg,#e6c25a 0%,#b8860b 55%,#d9b44a 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:#b8860b; }
+
+.cert .f-inst  { left:24.2%; width:35.5%; top:47.0%; height:3.1%; }          /* "of ____" line */
+.cert .f-class { left:66.2%; width:12.0%; top:47.0%; height:3.1%; }          /* "Class ____" line */
+.cert .f-date  { left:33.5%; width:10.4%; top:71.6%; height:3.1%; }          /* "Date: ____" line */
+.cert .f-inst > span, .cert .f-class > span, .cert .f-date > span { font-weight:600; color:#14301c; }
+.cert .f-inst > span  { font-size:1.75cqw; }
+.cert .f-class > span { font-size:1.75cqw; }
+.cert .f-date > span  { font-size:1.55cqw; }
+
+.cert .f-num { left:68.0%; width:9.2%; top:72.0%; height:3.5%; align-items:center; justify-content:flex-start; }
+.cert .f-num > span { font-size:1.63cqw; font-weight:700; color:#111; overflow:visible; }
+
+@media print {
+  body * { visibility:hidden; }
+  .cert-wrap, .cert-wrap * { visibility:visible; }
+  .cert-wrap { position:fixed; left:0; top:0; width:100vw; }
+  @page { size:landscape; margin:0; }
+}
