@@ -157,6 +157,36 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Bulk certificates -->
+            <div class="mt-8 border-t border-slate-800 pt-6">
+                <h3 class="text-lg font-bold mb-1">Bulk certificates (no quiz)</h3>
+                <p class="text-sm text-slate-400 mb-4">For students who attended the programme in person. Uses the PIN typed above. Numbers continue from the last certificate issued.</p>
+                <div class="grid sm:grid-cols-3 gap-3 mb-4">
+                    <div>
+                        <label for="bulkInstitution" class="block text-sm font-medium mb-1">School / college</label>
+                        <input id="bulkInstitution" maxlength="80" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                    </div>
+                    <div>
+                        <label for="bulkClass" class="block text-sm font-medium mb-1">Class</label>
+                        <input id="bulkClass" maxlength="30" placeholder="e.g. 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                    </div>
+                    <div>
+                        <label for="bulkDate" class="block text-sm font-medium mb-1">Date of programme</label>
+                        <input id="bulkDate" type="date" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                    </div>
+                </div>
+                <label for="bulkNames" class="block text-sm font-medium mb-1">Student names, one per line</label>
+                <textarea id="bulkNames" rows="8" placeholder="Aarav Sharma&#10;Diya Patel, 7th&#10;Riya Shah, Vidyalankar School, 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500 font-mono text-sm"></textarea>
+                <p class="text-xs text-slate-500 mt-1">Formats: <b>Name</b> · <b>Name, Class</b> · <b>Name, School, Class</b>. You can paste columns straight from Excel. A missing school or class uses the boxes above. Up to 300 students per batch.</p>
+                <p id="bulkError" class="text-sm text-red-400 mt-3 hidden"></p>
+                <button id="bulkGenerate" class="mt-4 bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600 disabled:opacity-50">Create certificates (PDF)</button>
+                <div id="bulkResult" class="hidden mt-4 rounded-lg border border-slate-700 p-4">
+                    <p id="bulkSummary" class="text-sm font-medium"></p>
+                    <p class="text-xs text-slate-400 mt-1 mb-3">In the print window choose <b>Save as PDF</b> as the destination and leave the paper size on Default. If the gold name looks pale, turn on <b>Background graphics</b>.</p>
+                    <button id="bulkReprint" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Open the PDF window again</button>
+                </div>
+            </div>
         </div>
     </div>
 

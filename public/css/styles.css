@@ -39,9 +39,24 @@ html { scroll-behavior: smooth; }
 .cert .f-num { left:68.0%; width:9.2%; top:72.0%; height:3.5%; align-items:center; justify-content:flex-start; }
 .cert .f-num > span { font-size:1.63cqw; font-weight:700; color:#111; overflow:visible; }
 
+/* Off-screen sheet used for bulk printing (kept measurable so long names can be fitted) */
+#bulkSheet { position:absolute; left:-10000px; top:0; width:1000px; }
+
+@page { size:300mm 200mm; margin:0; }   /* exactly the certificate's 3:2 shape, so no white strip */
 @media print {
-  body * { visibility:hidden; }
-  .cert-wrap, .cert-wrap * { visibility:visible; }
-  .cert-wrap { position:fixed; left:0; top:0; width:100vw; }
-  @page { size:landscape; margin:0; }
+  html, body { margin:0 !important; padding:0 !important; background:#fff !important; height:auto !important; }
+  body > div, header, #stepper, #organizerModal, .step:not(#step-5), #step-5 > div:first-child { display:none !important; }
+  main { display:block !important; max-width:none !important; width:100% !important; margin:0 !important; padding:0 !important; }
+  #step-5 { display:block !important; margin:0 !important; padding:0 !important; }
+  .cert-wrap { position:static !important; width:100% !important; max-width:none !important; margin:0 !important; break-inside:avoid; }
+
+  /* print the name in solid gold: gradient-filled text can leave a pale box in some PDF viewers */
+  .cert .f-name > span { background:none !important; -webkit-background-clip:border-box !important; background-clip:border-box !important;
+    -webkit-text-fill-color:#c49a1e !important; color:#c49a1e !important; }
+
+  /* bulk printing: one certificate per page */
+  body.print-bulk main, body.print-bulk header { display:none !important; }
+  body.print-bulk #bulkSheet { display:block !important; position:static; width:100%; }
+  .bulk-item { height:200mm; overflow:hidden; break-after:page; page-break-after:always; }
+  .bulk-item:last-child { break-after:auto; page-break-after:auto; }
 }

@@ -45,7 +45,16 @@ function fitText(root) {
   });
 }
 
-/** Draws the certificate into `mount` on top of the supplied template. Does not change the number. */
+const FONT_SPECS = ['italic 700 20px Lora', '600 20px Lora', '700 20px Lora'];
+function fontsReady() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all(FONT_SPECS.map((f) => document.fonts.load(f))).catch(() => {});
+}
+
+/**
+ * Draws the certificate into `mount` on top of the supplied template. Does not change the number.
+ * Returns a promise that resolves once the text has been fitted (so it is safe to print).
+ */
 export function renderCertificate(mount, { name, institution, className, certNo, date = new Date() }) {
   const dateStr = date.toLocaleDateString('en-GB'); // 05/12/2026
   mount.innerHTML = `
@@ -59,7 +68,13 @@ export function renderCertificate(mount, { name, institution, className, certNo,
         <div class="f f-num"><span data-base="1.63">${esc(certNo)}</span></div>
       </div>
     </div>`;
-  const img = mount.querySelector('.cert-bg');
-  const run = () => requestAnimationFrame(() => fitText(mount));
-  if (img.complete) run(); else img.addEventListener('load', run, { once: true });
+  return new Promise((resolve) => {
+    const img = mount.querySelector('.cert-bg');
+    const run = () => fontsReady().then(() => requestAnimationFrame(() => { fitText(mount); resolve(); }));
+    if (img.complete) run();
+    else {
+      img.addEventListener('load', run, { once: true });
+      img.addEventListener('error', () => resolve(), { once: true });
+    }
+  });
 }
