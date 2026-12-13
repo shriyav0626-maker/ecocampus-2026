@@ -121,22 +121,80 @@ $('#pledgeBtn').addEventListener('click', () => {
   if (window.confetti) window.confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } });
 });
 
-/* ---------- Organizer modal ---------- */
-let orgData = [];
+/* ---------- Organizer: sign in, then create certificates / see the list ---------- */
 const modal = $('#organizerModal');
-$('#openOrganizer').addEventListener('click', () => { modal.classList.remove('hidden'); $('#pinInput').focus(); });
-const closeModal = () => { modal.classList.add('hidden'); $('#pinInput').value = ''; $('#orgResult').classList.add('hidden'); $('#orgError').classList.add('hidden'); orgData = []; };
+let orgPin = null; // kept in memory only; cleared on sign out or when the window is closed
+let orgData = [];
+const MAX_BULK = 300;
+
+const ACTIVE_TAB = ['bg-eco-500', 'text-eco-950'];
+const IDLE_TAB = ['text-slate-300', 'hover:bg-slate-800'];
+function showTab(name) {
+  ['bulk', 'list'].forEach((t) => {
+    const on = t === name, btn = $('#tabBtn-' + t);
+    $('#tab-' + t).classList.toggle('hidden', !on);
+    btn.classList.remove(...ACTIVE_TAB, ...IDLE_TAB);
+    btn.classList.add(...(on ? ACTIVE_TAB : IDLE_TAB));
+    btn.setAttribute('aria-selected', on);
+  });
+  if (name === 'list') loadList();
+}
+$('#tabBtn-bulk').addEventListener('click', () => showTab('bulk'));
+$('#tabBtn-list').addEventListener('click', () => showTab('list'));
+
+function showOrganizerScreen() {
+  const signedIn = !!orgPin;
+  $('#orgLogin').classList.toggle('hidden', signedIn);
+  $('#orgPanel').classList.toggle('hidden', !signedIn);
+  $('#orgTitle').textContent = signedIn ? 'Organizer' : 'Organizer sign in';
+  if (signedIn) showTab('bulk'); else $('#pinInput').focus();
+}
+function openModal() { modal.classList.remove('hidden'); showOrganizerScreen(); }
+function closeModal() { // closing the window also signs out
+  modal.classList.add('hidden');
+  orgPin = null; orgData = [];
+  $('#pinInput').value = '';
+  ['#loginError', '#orgError', '#bulkError', '#bulkResult'].forEach((s) => $(s).classList.add('hidden'));
+}
+$('#openOrganizer').addEventListener('click', openModal);
 $('#closeOrganizer').addEventListener('click', closeModal);
+$('#signOut').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
 
-$('#pinForm').addEventListener('submit', async (e) => {
+const networkMsg = 'Server not reachable. Check your internet and try again.';
+
+/* Sign in */
+$('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const err = $('#loginError'), btn = $('#loginBtn'), pin = $('#pinInput').value;
+  err.classList.add('hidden');
+  if (!pin) { err.textContent = 'Enter the organizer PIN.'; err.classList.remove('hidden'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const res = await fetch('/api/organizer/login', { method: 'POST', headers: { 'x-organizer-pin': pin } });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('That PIN is not correct.');
+    if (res.status === 429) throw new Error(data.error || 'Too many attempts. Try again in a few minutes.');
+    if (!res.ok) throw new Error('Could not sign in. Try again.');
+    orgPin = pin;
+    $('#pinInput').value = '';
+    showOrganizerScreen();
+  } catch (ex) {
+    err.textContent = ex instanceof TypeError ? networkMsg : ex.message;
+    err.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign in';
+  }
+});
+
+/* Issued list */
+async function loadList() {
   const err = $('#orgError');
   err.classList.add('hidden');
   try {
-    const res = await fetch('/api/organizer/certificates', { headers: { 'x-organizer-pin': $('#pinInput').value } });
-    if (res.status === 401) throw new Error('That PIN is not correct.');
+    const res = await fetch('/api/organizer/certificates', { headers: { 'x-organizer-pin': orgPin } });
+    if (res.status === 401) throw new Error('Your session ended. Close this window and sign in again.');
     if (!res.ok) throw new Error('Could not load the list. Try again.');
     orgData = await res.json();
     $('#orgCount').textContent = `${orgData.length} certificate${orgData.length === 1 ? '' : 's'} issued`;
@@ -144,12 +202,12 @@ $('#pinForm').addEventListener('submit', async (e) => {
       <tr class="border-t border-slate-800"><td class="py-2 pr-3 font-medium">${esc(r.number)}</td><td class="pr-3">${esc(r.name)}</td>
       <td class="pr-3">${esc(r.institution)}</td><td class="pr-3">${esc(r.className)}</td>
       <td class="pr-3">${r.source === 'bulk' ? 'Attended' : `${r.score}/${r.total}`}</td><td>${esc(new Date(r.issuedAt).toLocaleString('en-IN'))}</td></tr>`).join('');
-    $('#orgResult').classList.remove('hidden');
   } catch (ex) {
-    err.textContent = ex.message.includes('fetch') ? 'Server not reachable. Start it with npm start.' : ex.message;
+    err.textContent = ex instanceof TypeError ? networkMsg : ex.message;
     err.classList.remove('hidden');
   }
-});
+}
+$('#orgRefresh').addEventListener('click', loadList);
 
 $('#orgCsv').addEventListener('click', () => {
   const cell = (v) => {
@@ -167,8 +225,7 @@ $('#orgCsv').addEventListener('click', () => {
   URL.revokeObjectURL(a.href);
 });
 
-/* ---------- Organizer: bulk certificates (no quiz) ---------- */
-const MAX_BULK = 300;
+/* ---------- Bulk certificates (no quiz) ---------- */
 const todayInput = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 $('#bulkDate').value = todayInput();
 
@@ -221,8 +278,7 @@ $('#bulkGenerate').addEventListener('click', async () => {
   const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
   err.classList.add('hidden');
 
-  const pin = $('#pinInput').value;
-  if (!pin) return fail('Type the Organizer PIN in the box at the top first.');
+  if (!orgPin) return fail('Please sign in first.');
   const dateVal = $('#bulkDate').value;
   if (!dateVal) return fail('Choose the date of the programme.');
   const { rows, problems } = parseBulk($('#bulkNames').value, $('#bulkInstitution').value.trim(), $('#bulkClass').value.trim());
@@ -235,10 +291,10 @@ $('#bulkGenerate').addEventListener('click', async () => {
   try {
     const res = await fetch('/api/organizer/bulk', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-organizer-pin': pin },
+      headers: { 'Content-Type': 'application/json', 'x-organizer-pin': orgPin },
       body: JSON.stringify({ rows, eventDate: dateVal })
     });
-    if (res.status === 401) throw new Error('That PIN is not correct.');
+    if (res.status === 401) throw new Error('Your session ended. Close this window and sign in again.');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Could not create the certificates. Try again.');
     await renderBulkSheet(data.certificates, dateVal);
@@ -247,7 +303,7 @@ $('#bulkGenerate').addEventListener('click', async () => {
     $('#bulkResult').classList.remove('hidden');
     printBulk();
   } catch (ex) {
-    fail(ex instanceof TypeError ? 'Server not reachable. Check your internet and try again.' : ex.message);
+    fail(ex instanceof TypeError ? networkMsg : ex.message);
   } finally {
     btn.disabled = false; btn.textContent = 'Create certificates (PDF)';
   }

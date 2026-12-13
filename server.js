@@ -5,6 +5,7 @@ const fs = require('fs/promises');
 const path = require('path');
 
 const app = express();
+app.set('trust proxy', 1); // Render sits behind a proxy; this makes req.ip the visitor's real address
 const PORT = process.env.PORT || 3000;
 const ORGANIZER_PIN = process.env.ORGANIZER_PIN || 'ecocampus2026'; // set ORGANIZER_PIN on your host
 const DATA_DIR = path.join(__dirname, 'data');
@@ -81,8 +82,20 @@ function fileStore() {
 
 let store;
 const clean = (v, max = 100) => String(v ?? '').trim().slice(0, max);
-const requirePin = (req, res, next) =>
-  req.get('x-organizer-pin') === ORGANIZER_PIN ? next() : res.status(401).json({ error: 'Wrong PIN' });
+// PIN check with a simple brute-force guard: 10 wrong attempts from one address locks it for 10 minutes.
+const failures = new Map(); // ip -> { count, first }
+const LOCK_WINDOW_MS = 10 * 60 * 1000, MAX_FAILURES = 10;
+function requirePin(req, res, next) {
+  const now = Date.now();
+  let f = failures.get(req.ip);
+  if (f && now - f.first > LOCK_WINDOW_MS) { failures.delete(req.ip); f = null; }
+  if (f && f.count >= MAX_FAILURES) {
+    return res.status(429).json({ error: 'Too many wrong PIN attempts. Please try again in a few minutes.' });
+  }
+  if (req.get('x-organizer-pin') === ORGANIZER_PIN) { failures.delete(req.ip); return next(); }
+  if (f) f.count += 1; else failures.set(req.ip, { count: 1, first: now });
+  res.status(401).json({ error: 'Wrong PIN' });
+}
 
 /* Quiz participants */
 app.post('/api/certificates', async (req, res) => {
@@ -126,6 +139,9 @@ app.post('/api/organizer/bulk', requirePin, express.json({ limit: '300kb' }), as
     res.status(500).json({ error: 'Could not create certificates. Please try again.' });
   }
 });
+
+/* Organizer sign-in check (the PIN is sent in a header, never stored in the page) */
+app.post('/api/organizer/login', requirePin, (req, res) => res.json({ ok: true }));
 
 app.get('/api/organizer/certificates', requirePin, async (req, res) => {
   try {

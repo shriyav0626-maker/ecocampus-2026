@@ -133,58 +133,80 @@
         </section>
     </main>
 
-    <!-- Organizer modal -->
+    <!-- Organizer modal: sign in first, then create certificates / see the list -->
     <div id="organizerModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="orgTitle">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h2 id="orgTitle" class="text-xl font-bold">Organizer: certificates issued</h2>
+            <div class="flex justify-between items-center mb-5">
+                <h2 id="orgTitle" class="text-xl font-bold">Organizer sign in</h2>
                 <button id="closeOrganizer" class="text-slate-400 hover:text-white" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form id="pinForm" class="flex gap-2 mb-4">
-                <input id="pinInput" type="password" placeholder="Organizer PIN" class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
-                <button class="bg-eco-500 text-eco-950 font-semibold rounded-lg px-4 py-2 hover:bg-eco-600">Show list</button>
-            </form>
-            <p id="orgError" class="text-sm text-red-400 mb-3 hidden"></p>
-            <div id="orgResult" class="hidden">
-                <div class="flex justify-between items-center mb-2">
-                    <p id="orgCount" class="text-sm text-slate-400"></p>
-                    <button id="orgCsv" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Download CSV</button>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
-                        <thead class="text-slate-400"><tr><th class="py-2 pr-3">Number</th><th class="pr-3">Name</th><th class="pr-3">Institution</th><th class="pr-3">Class</th><th class="pr-3">Score</th><th>Issued</th></tr></thead>
-                        <tbody id="orgRows"></tbody>
-                    </table>
-                </div>
+
+            <!-- Step 1: sign in -->
+            <div id="orgLogin">
+                <form id="loginForm" class="max-w-sm" novalidate>
+                    <p class="text-sm text-slate-400 mb-4">Enter the organizer PIN to create certificates or see the list of certificates issued.</p>
+                    <label for="pinInput" class="block text-sm font-medium mb-1">Organizer PIN</label>
+                    <input id="pinInput" type="password" autocomplete="current-password" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 outline-none focus:border-eco-500">
+                    <p id="loginError" class="text-sm text-red-400 mt-3 hidden"></p>
+                    <button id="loginBtn" class="mt-4 bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600 disabled:opacity-50">Sign in</button>
+                </form>
             </div>
 
-            <!-- Bulk certificates -->
-            <div class="mt-8 border-t border-slate-800 pt-6">
-                <h3 class="text-lg font-bold mb-1">Bulk certificates (no quiz)</h3>
-                <p class="text-sm text-slate-400 mb-4">For students who attended the programme in person. Uses the PIN typed above. Numbers continue from the last certificate issued.</p>
-                <div class="grid sm:grid-cols-3 gap-3 mb-4">
-                    <div>
-                        <label for="bulkInstitution" class="block text-sm font-medium mb-1">School / college</label>
-                        <input id="bulkInstitution" maxlength="80" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+            <!-- Step 2: organizer tools (shown only after signing in) -->
+            <div id="orgPanel" class="hidden">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div class="flex gap-2" role="tablist">
+                        <button id="tabBtn-bulk" role="tab" class="rounded-lg px-4 py-2 text-sm font-semibold">Create certificates</button>
+                        <button id="tabBtn-list" role="tab" class="rounded-lg px-4 py-2 text-sm font-semibold">Issued list</button>
                     </div>
-                    <div>
-                        <label for="bulkClass" class="block text-sm font-medium mb-1">Class</label>
-                        <input id="bulkClass" maxlength="30" placeholder="e.g. 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                    <button id="signOut" class="text-sm text-slate-300 border border-slate-700 rounded-lg px-3 py-2 hover:border-eco-500">Sign out</button>
+                </div>
+
+                <!-- Create certificates (no quiz) -->
+                <div id="tab-bulk" role="tabpanel">
+                    <p class="text-sm text-slate-400 mb-4">For students who attended the programme in person. Numbers continue from the last certificate issued.</p>
+                    <div class="grid sm:grid-cols-3 gap-3 mb-4">
+                        <div>
+                            <label for="bulkInstitution" class="block text-sm font-medium mb-1">School / college</label>
+                            <input id="bulkInstitution" maxlength="80" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                        </div>
+                        <div>
+                            <label for="bulkClass" class="block text-sm font-medium mb-1">Class</label>
+                            <input id="bulkClass" maxlength="30" placeholder="e.g. 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                        </div>
+                        <div>
+                            <label for="bulkDate" class="block text-sm font-medium mb-1">Date of programme</label>
+                            <input id="bulkDate" type="date" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                        </div>
                     </div>
-                    <div>
-                        <label for="bulkDate" class="block text-sm font-medium mb-1">Date of programme</label>
-                        <input id="bulkDate" type="date" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500">
+                    <label for="bulkNames" class="block text-sm font-medium mb-1">Student names, one per line</label>
+                    <textarea id="bulkNames" rows="8" placeholder="Aarav Sharma&#10;Diya Patel, 7th&#10;Riya Shah, Vidyalankar School, 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500 font-mono text-sm"></textarea>
+                    <p class="text-xs text-slate-500 mt-1">Formats: <b>Name</b> · <b>Name, Class</b> · <b>Name, School, Class</b>. You can paste columns straight from Excel. A missing school or class uses the boxes above. Up to 300 students per batch.</p>
+                    <p id="bulkError" class="text-sm text-red-400 mt-3 hidden"></p>
+                    <button id="bulkGenerate" class="mt-4 bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600 disabled:opacity-50">Create certificates (PDF)</button>
+                    <div id="bulkResult" class="hidden mt-4 rounded-lg border border-slate-700 p-4">
+                        <p id="bulkSummary" class="text-sm font-medium"></p>
+                        <p class="text-xs text-slate-400 mt-1 mb-3">In the print window choose <b>Save as PDF</b> as the destination and leave the paper size on Default.</p>
+                        <button id="bulkReprint" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Open the PDF window again</button>
                     </div>
                 </div>
-                <label for="bulkNames" class="block text-sm font-medium mb-1">Student names, one per line</label>
-                <textarea id="bulkNames" rows="8" placeholder="Aarav Sharma&#10;Diya Patel, 7th&#10;Riya Shah, Vidyalankar School, 8th" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 outline-none focus:border-eco-500 font-mono text-sm"></textarea>
-                <p class="text-xs text-slate-500 mt-1">Formats: <b>Name</b> · <b>Name, Class</b> · <b>Name, School, Class</b>. You can paste columns straight from Excel. A missing school or class uses the boxes above. Up to 300 students per batch.</p>
-                <p id="bulkError" class="text-sm text-red-400 mt-3 hidden"></p>
-                <button id="bulkGenerate" class="mt-4 bg-eco-500 text-eco-950 font-semibold rounded-lg px-5 py-2.5 hover:bg-eco-600 disabled:opacity-50">Create certificates (PDF)</button>
-                <div id="bulkResult" class="hidden mt-4 rounded-lg border border-slate-700 p-4">
-                    <p id="bulkSummary" class="text-sm font-medium"></p>
-                    <p class="text-xs text-slate-400 mt-1 mb-3">In the print window choose <b>Save as PDF</b> as the destination and leave the paper size on Default. If the gold name looks pale, turn on <b>Background graphics</b>.</p>
-                    <button id="bulkReprint" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Open the PDF window again</button>
+
+                <!-- Issued list -->
+                <div id="tab-list" role="tabpanel" class="hidden">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <p id="orgCount" class="text-sm text-slate-400"></p>
+                        <div class="flex gap-2">
+                            <button id="orgRefresh" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Refresh</button>
+                            <button id="orgCsv" class="text-sm border border-slate-700 rounded-lg px-3 py-1.5 hover:border-eco-500">Download CSV</button>
+                        </div>
+                    </div>
+                    <p id="orgError" class="text-sm text-red-400 mb-3 hidden"></p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-slate-400"><tr><th class="py-2 pr-3">Number</th><th class="pr-3">Name</th><th class="pr-3">Institution</th><th class="pr-3">Class</th><th class="pr-3">Score</th><th>Issued</th></tr></thead>
+                            <tbody id="orgRows"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
